@@ -1886,12 +1886,22 @@ void snd_usb_set_format_quirk(struct snd_usb_substream *subs,
 }
 
 int snd_usb_select_mode_quirk(struct snd_usb_audio *chip,
-			      const struct audioformat *fmt)
+			      const struct audioformat *fmt,
+			      snd_pcm_format_t format)
 {
 	struct usb_device *dev = chip->dev;
 	int err;
 
 	if (chip->quirk_flags & QUIRK_FLAG_ITF_USB_DSD_DAC) {
+		bool dsd = fmt->formats & SNDRV_PCM_FMTBIT_DSD_U32_BE;
+
+		/* TEAC UD-507: S32 PCM and DSD share an altsetting, so look at
+		 * the format that is actually played; in DSD mode, PCM plays as
+		 * white noise
+		 */
+		if (chip->usb_id == USB_ID(0x0644, 0x807d))
+			dsd = format == SNDRV_PCM_FORMAT_DSD_U32_BE;
+
 		/* First switch to alt set 0, otherwise the mode switch cmd
 		 * will not be accepted by the DAC
 		 */
@@ -1902,7 +1912,7 @@ int snd_usb_select_mode_quirk(struct snd_usb_audio *chip,
 		msleep(20); /* Delay needed after setting the interface */
 
 		/* Vendor mode switch cmd is required. */
-		if (fmt->formats & SNDRV_PCM_FMTBIT_DSD_U32_BE) {
+		if (dsd) {
 			/* DSD mode (DSD_U32) requested */
 			err = snd_usb_ctl_msg(dev, usb_sndctrlpipe(dev, 0), 0,
 					      USB_DIR_OUT|USB_TYPE_VENDOR|USB_RECIP_INTERFACE,

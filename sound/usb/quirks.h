@@ -2,6 +2,8 @@
 #ifndef __USBAUDIO_QUIRKS_H
 #define __USBAUDIO_QUIRKS_H
 
+#include <sound/asound.h>
+
 struct audioformat;
 struct snd_usb_endpoint;
 struct snd_usb_substream;
@@ -38,7 +40,8 @@ void snd_usb_ctl_msg_quirk(struct usb_device *dev, unsigned int pipe,
 			   __u16 index, void *data, __u16 size);
 
 int snd_usb_select_mode_quirk(struct snd_usb_audio *chip,
-			      const struct audioformat *fmt);
+			      const struct audioformat *fmt,
+			      snd_pcm_format_t format);
 
 u64 snd_usb_interface_dsd_format_quirks(struct snd_usb_audio *chip,
 					struct audioformat *fp,
